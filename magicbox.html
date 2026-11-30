@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVA 音乐魔法书 · 完整交互原型</title>
+  <style>
+    :root {
+      --bg-page: #f6f2eb;
+      --bg-card: #fffdf9;
+      --bg-subtle: #f1ebe0;
+      --border-soft: #e5dac7;
+      --border-gold: #d4b06a;
+      --text-main: #2a2118;
+      --text-sub: #6b5d4d;
+      --text-muted: #998a78;
+      --gold-primary: #c58b26;
+      --gold-deep: #966410;
+      --gold-light: #fdf4e2;
+      --shadow-card: 0 14px 36px -8px rgba(78, 56, 24, 0.12), 0 4px 12px -2px rgba(78, 56, 24, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top, #fcf9f2 0%, #efe8db 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    .topbar {
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 13px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 11px; }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #ecc574 0%, #c88d28 100%);
+      color: #fff;
+      font-size: 19px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(200, 141, 40, 0.28);
+    }
+
+    .brand-title { font-size: 16px; font-weight: 700; color: var(--text-main); }
+    .brand-sub { font-size: 11.5px; color: var(--text-sub); }
+
+    .chapter-tabs {
+      display: inline-flex;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+    }
+
+    .chapter-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .chapter-tab.active {
+      background: #fff;
+      color: var(--gold-deep);
+      box-shadow: 0 2px 8px rgba(78, 56, 24, 0.1);
+    }
+
+    .hidden { display: none !important; }
+
+    /* ==================== 第一章：音乐答案之书 ==================== */
+    .oracle-wrap {
+      max-width: 1080px;
+      margin: 26px auto 0;
+      padding: 0 22px;
+      display: grid;
+      grid-template-columns: 5fr 7fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 960px) {
+      .oracle-wrap { grid-template-columns: 1fr; }
+    }
+
+    .oracle-ask-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .postcard-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--gold-deep);
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid var(--border-gold);
+      padding: 3px 10px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .oracle-prompt-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .prompt-chip {
+      border: 1px solid var(--border-soft);
+      background: #faf6ee;
+      color: var(--text-sub);
+      font-size: 12px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .prompt-chip:hover {
+      border-color: var(--gold-primary);
+      color: var(--gold-deep);
+      background: var(--gold-light);
+    }
+
+    .oracle-input {
+      width: 100%;
+      border: 1.5px solid var(--border-soft);
+      background: #fffdf9;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--text-main);
+      resize: none;
+      min-height: 76px;
+      font-family: inherit;
+    }
+
+    .oracle-input:focus {
+      outline: none;
+      border-color: var(--gold-primary);
+      box-shadow: 0 0 0 3px rgba(197, 139, 38, 0.14);
+    }
+
+    .btn-draw-oracle {
+      width: 100%;
+      border: none;
+      background: linear-gradient(135deg, #2d2217 0%, #4b3824 100%);
+      color: #f7d996;
+      font-size: 14.5px;
+      font-weight: 700;
+      padding: 13px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(45, 34, 23, 0.25);
+      transition: transform 0.14s ease;
+    }
+
+    .btn-draw-oracle:active { transform: scale(0.98); }
+
+    .oracle-book-page {
+      background: radial-gradient(circle at top right, #2e2318 0%, #1d160f 100%);
+      border: 2px solid #d4b06a;
+      border-radius: 24px;
+      padding: 26px 28px;
+      color: #f9eed9;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      transition: opacity 0.18s ease;
+    }
+
+    .oracle-song-hero {
+      margin: 12px 0 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px dashed rgba(212, 176, 106, 0.35);
+    }
+
+    .oracle-song-main {
+      font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: #ffe29e;
+      line-height: 1.35;
+      margin-top: 4px;
+    }
+
+    .oracle-slip-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #241a0e;
+      background: linear-gradient(135deg, #f3d288 0%, #d4a13b 100%);
+      padding: 3px 10px;
+      border-radius: 6px;
+    }
+
+    .oracle-analysis {
+      font-size: 13px;
+      color: #e6dac4;
+      line-height: 1.75;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(212, 176, 106, 0.25);
+      border-radius: 14px;
+      padding: 15px 17px;
+      margin-bottom: 16px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .oracle-analysis p { margin-bottom: 10px; }
+    .oracle-analysis p:last-child { margin-bottom: 0; }
+
+    .oracle-song-box {
+      background: rgba(212, 176, 106, 0.14);
+      border: 1px solid rgba(212, 176, 106, 0.4);
+      border-radius: 16px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .btn-redraw-ghost {
+      border: 1px solid rgba(212, 176, 106, 0.55);
+      background: transparent;
+      color: #f3d288;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .btn-redraw-ghost:hover { background: rgba(212, 176, 106, 0.15); }
+
+    /* 车机原生直出播放器卡片（第一章专用） */
+    .car-native-player {
+      background: linear-gradient(135deg, rgba(212, 176, 106, 0.2) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border: 1px solid rgba(212, 176, 106, 0.45);
+      border-radius: 16px;
+      padding: 13px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .car-player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .vinyl-mini {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #f3d288 0%, #f3d288 22%, #1a140e 24%, #2f251b 60%, #140f0a 100%);
+      border: 2px solid #d4b06a;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    }
+
+    .vinyl-mini.playing {
+      animation: spinDisc 5s linear infinite;
+    }
+
+    .lyric-ticker-line {
+      font-size: 12.5px;
+      color: #ffe29e;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 24%;
+      background: linear-gradient(90deg, #f3d288 0%, #c98d26 100%);
+      border-radius: 999px;
+      transition: width 0.3s linear;
+    }
+
+    .btn-play-main {
+      border: none;
+      background: linear-gradient(135deg, #f0c670 0%, #c98d26 100%);
+      color: #241a0e;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 16px rgba(240, 198, 112, 0.35);
+    }
+
+    /* ==================== 第二章：本周留声八音盒 ==================== */
+    .report-wrap {
+      max-width: 1280px;
+      margin: 24px auto 0;
+      padding: 0 22px;
+      display: grid;
+      grid-template-columns: 6.2fr 5.8fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 1040px) {
+      .report-wrap { grid-template-columns: 1fr; }
+    }
+
+    .panel-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border-soft);
+      background: #faf6ee;
+      color: var(--text-sub);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn.active {
+      background: var(--gold-light);
+      color: var(--gold-deep);
+      border-color: var(--border-gold);
+    }
+
+    .bridging-callout {
+      background: linear-gradient(135deg, #fdf6e7 0%, #f9ebd0 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      color: var(--text-main);
+    }
+
+    .bridging-callout strong { color: var(--gold-deep); }
+
+    .raw-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .raw-table th {
+      text-align: left;
+      padding: 8px 6px;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-weight: 700;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .raw-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #f0e8da;
+      vertical-align: middle;
+    }
+
+    .raw-table tr.active-row { background: #fdf3dc; }
+    .raw-table tr.rest-row { background: #f8f6f2; color: var(--text-muted); }
+
+    .pill-scene {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f4ece0;
+      color: #634922;
+      border: 1px solid #decba8;
+      white-space: nowrap;
+    }
+
+    .bar-score-preview {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .lead-note-tag {
+      display: inline-block;
+      background: #c58b26;
+      color: #fff;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .musicbox-postcard {
+      border-radius: 24px;
+      border: 2px solid var(--border-gold);
+      padding: 24px;
+      box-shadow: var(--shadow-card);
+      transition: background 0.4s ease;
+    }
+
+    .theme-amber { background: linear-gradient(160deg, #fffaf0 0%, #f9ebd2 100%); }
+    .theme-midnight { background: linear-gradient(160deg, #f3f5fc 0%, #e2e8f8 100%); }
+
+    .disc-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 14px 0 18px;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(212, 176, 106, 0.45);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    .cylinder-disc {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: conic-gradient(from 0deg, #e5be6b, #b67e1c, #f3d591, #9e6a12, #e5be6b);
+      border: 3px solid #fff;
+      box-shadow: 0 4px 14px rgba(150, 100, 16, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cylinder-disc::after {
+      content: "♪";
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2b2116;
+      color: #f6d58e;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes spinDisc {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    .cylinder-disc.spinning {
+      animation: spinDisc 4s linear infinite;
+    }
+
+    .week-bars-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .day-bar-box {
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .day-bar-box.active {
+      border-color: var(--gold-primary);
+      background: #fff8e7;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(197, 139, 38, 0.18);
+    }
+
+    .day-bar-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 5px;
+    }
+
+    .beats-dots {
+      display: flex;
+      justify-content: center;
+      gap: 3px;
+      margin-bottom: 5px;
+    }
+
+    .beat-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #dfd3be;
+      transition: transform 0.12s ease, background 0.12s ease;
+    }
+
+    .beat-dot.lead-dot {
+      border: 1.5px solid #966410;
+      background: #f5cf7c;
+    }
+
+    .beat-dot.lit {
+      background: #c58b26;
+      transform: scale(1.32);
+      box-shadow: 0 0 8px rgba(197, 139, 38, 0.75);
+    }
+
+    .day-bar-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10px;
+      color: var(--gold-deep);
+      font-weight: 700;
+    }
+
+    .live-lyric-banner {
+      background: #2b2116;
+      color: #f9ebd0;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 48px;
+    }
+
+    .report-summary-box {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 13px 15px;
+      font-size: 12.5px;
+      color: var(--text-sub);
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">📖</div>
+        <div>
+          <div class="brand-title">EVA 音乐魔法书 · 双篇章交互原型</div>
+          <div class="brand-sub">前页抽签解心事，后页五声音阶 + 5大座舱场景动机 + 过门衔接八音盒</div>
+        </div>
+      </div>
+
+      <div class="chapter-tabs">
+        <button id="tabChapter1" class="chapter-tab active">📖 第一章：音乐答案之书</button>
+        <button id="tabChapter2" class="chapter-tab">🎼 第二章：本周留声八音盒（5大座舱场景 + 过门衔接）</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 第一章：音乐答案之书 ==================== -->
+  <section id="chapter1View" class="oracle-wrap">
+    <div class="oracle-ask-card">
+      <div>
+        <div class="postcard-badge">🎵 音乐答案之书 ｜ 为你翻开</div>
+        <h2 style="font-size:19px;font-weight:700;margin-bottom:6px;">默念你的问题，静心听一首卦辞</h2>
+        <p style="font-size:12.5px;color:var(--text-sub);margin-bottom:14px;">
+          占卜的逻辑不是找一首励志神曲给你打鸡血，而是挑一首容纳你当下情绪、同时悄悄托住你的歌，从意象、曲风与节奏为你拆解【答案笺】。
+        </p>
+
+        <div style="font-size:12px;font-weight:700;color:var(--gold-deep);margin-bottom:8px;">点选心事问题，或直接输入：</div>
+        <div class="oracle-prompt-chips" id="oracleChips" style="margin-bottom:14px;"></div>
+
+        <textarea id="oracleQuestionInput" class="oracle-input" placeholder="默念你的问题...">最近工作压力好大，卡壳写不出报告、怀疑自己怎么办？</textarea>
+      </div>
+
+      <button class="btn-draw-oracle" id="drawOracleBtn">✨ 翻开音乐答案之书 · 抽取答案笺</button>
+    </div>
+
+    <div class="oracle-book-page" id="oracleBookPage">
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:#e5be6b;font-weight:700;" id="oracleSignMeta">静心听这一首，它就是给你的卦辞 ✨</span>
+          <span style="font-size:11px;color:#b8a78e;" id="oracleContextTag">华语金曲 · 走心叙事民谣</span>
+        </div>
+
+        <div class="oracle-song-hero">
+          <div style="font-size:11.5px;color:#cbbba2;" id="oracleEchoQuestion">默念你的问题：最近工作压力好大，卡壳写不出报告、怀疑自己怎么办？</div>
+          <div class="oracle-song-main" id="oracleQuoteText">《消愁》- 毛不易</div>
+        </div>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <div class="oracle-slip-badge">【答案笺 · 专属歌辞解析】</div>
+          <span style="font-size:11px;color:#d9b675;">✨ 实时语义感应</span>
+        </div>
+        <div class="oracle-analysis" id="oracleAnalysisText"></div>
+      </div>
+
+      <div class="car-native-player">
+        <div class="car-player-top">
+          <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:200px;">
+            <div class="vinyl-mini playing" id="oracleVinylDisc"></div>
+            <div style="min-width:0;flex:1;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px;">
+                <span style="font-size:10.5px;background:rgba(243,210,136,0.22);color:#f3cf82;padding:1px 6px;border-radius:4px;font-weight:700;">车机原曲直出中</span>
+                <span style="font-size:11px;color:#cbbba2;" id="oracleAudioSourceTag">网易云音乐 · 无损音质</span>
+              </div>
+              <div class="lyric-ticker-line" id="oracleLiveLyricLine">♪ “一杯敬朝阳，一杯敬月光…”</div>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn-redraw-ghost" id="redrawOracleBtn">🔄 再抽一签</button>
+            <button class="btn-play-main" id="playOracleSongBtn">⏸ 暂停原曲</button>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span style="font-size:10.5px;color:#b8a78e;font-family:monospace;" id="oracleTimeCur">01:12</span>
+          <div class="progress-track">
+            <div class="progress-fill" id="oracleProgressBar"></div>
+          </div>
+          <span style="font-size:10.5px;color:#b8a78e;font-family:monospace;" id="oracleTimeTotal">03:43</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 第二章：本周留声八音盒 ==================== -->
+  <section id="chapter2View" class="report-wrap hidden">
+    <!-- 左栏：原始听歌行为 + 4大用车场景动机 + 第4拍过门衔接 -->
+    <div class="panel-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <div>
+          <div class="postcard-badge" style="margin-bottom:4px;">📊 数据翻译器 · 1-6高低12音 × 4大用车场景 × 第4拍过渡</div>
+          <h3 style="font-size:16px;font-weight:700;">4 大用车场景如何决定第 2、3 拍旋律走势？</h3>
+        </div>
+        <div class="preset-row" id="presetRow" style="margin-bottom:0;"></div>
+      </div>
+
+      <div class="bridging-callout">
+        <strong>🚗 1-6 高低 12 音 + 4 大用车场景动机 + 第 4 拍过门过渡：</strong><br>
+        • <strong>第1拍（12音）</strong>：三方接口(<code>songTag/peak</code>)+知识库分类归入 <code>1~6</code>，白天高音区 / 夜晚低音区<br>
+        • <strong>第2、3拍（场景）</strong>：<strong>🚦日常通勤</strong>(徘徊 <code>N→N+1→N</code>) ｜ <strong>⚡车辆充电</strong>(呼吸 <code>N→N→N+1</code>) ｜ <strong>🛣️长途自驾</strong>(跨越 <code>N→N+2→N+4</code>) ｜ <strong>🌙其他</strong>(下行 <code>N→N-1→N-2</code>)<br>
+        • <strong>第4拍（过渡）</strong>：自动计算向明天第 1 拍靠拢的 <span class="lead-note-tag">过门过渡音</span> 串联全周
+      </div>
+
+      <!-- 歌名情绪音阶映射实时测试器 -->
+      <div style="background:#faf6ee;border:1px dashed var(--border-gold);border-radius:12px;padding:10px 12px;margin-bottom:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;">
+        <span style="font-weight:700;color:var(--gold-deep);">🧪 歌名+场景测试：</span>
+        <input id="testSongInput" type="text" value="《夜曲》- 周杰伦" placeholder="输入歌名-歌手..." style="border:1px solid var(--border-soft);border-radius:8px;padding:5px 9px;font-size:12px;width:138px;background:#fff;" />
+        <select id="testTimeSelect" style="border:1px solid var(--border-soft);border-radius:8px;padding:5px 7px;font-size:12px;background:#fff;">
+          <option value="5">夜间 (低音区 1-6)</option>
+          <option value="6">白天 (高音区 1̇-6̇)</option>
+        </select>
+        <select id="testSceneSelect" style="border:1px solid var(--border-soft);border-radius:8px;padding:5px 7px;font-size:12px;background:#fff;">
+          <option value="commute">1. 🚦 日常通勤</option>
+          <option value="charging">2. ⚡ 车辆充电</option>
+          <option value="highway">3. 🛣️ 长途自驾</option>
+          <option value="other">4. 🌙 其他场景</option>
+        </select>
+        <button id="testMapBtn" class="preset-btn active" style="padding:5px 11px;">✨ 解析并替换周一试听</button>
+        <div id="testMapResult" style="width:100%;font-size:11.5px;color:var(--text-sub);margin-top:2px;"></div>
+      </div>
+
+      <table class="raw-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>主导情绪曲目（三方/知识库）</th>
+            <th>当天用车场景（第2-3拍）</th>
+            <th>简谱（含第4拍过渡）</th>
+          </tr>
+        </thead>
+        <tbody id="rawTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- 右栏：EVA 本周声音明信片 -->
+    <div class="musicbox-postcard theme-amber" id="postcardThemeBox">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="postcard-badge" id="cardPersonaTag">🌅 本周音乐主题色：落日琥珀金</span>
+        <span style="font-size:11.5px;color:var(--text-sub);font-weight:600;" id="cardBpmTag">80 BPM · 1-6高低12音 · 28拍</span>
+      </div>
+
+      <div class="disc-row">
+        <div class="cylinder-disc" id="cylinderDisc"></div>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:11.5px;color:var(--gold-deep);font-weight:700;">EVA 魔法书 · 本周八音盒留声</div>
+          <div style="font-size:17px;font-weight:700;color:var(--text-main);margin:2px 0 8px;" id="cardMainTitle">《车轮与晴空之间的七日圆舞》</div>
+          <button class="btn-play-main" id="playWeekBoxBtn">▶ 播放 28 拍乐章</button>
+        </div>
+      </div>
+
+      <div class="week-bars-grid" id="weekBarsGrid"></div>
+
+      <div class="live-lyric-banner">
+        <span id="liveStoryText">点击上方「▶ 播放 28 拍乐章」，或点击任意一天聆听 4 大用车场景与第 4 拍过渡…</span>
+        <span class="postcard-badge" style="margin-bottom:0;flex-shrink:0;" id="liveBeatBadge">待机中</span>
+      </div>
+
+      <div class="report-summary-box" id="reportSummaryText"></div>
+    </div>
+  </section>
+
+  <script>
+    // ==================== 1. 水晶八音盒 Web Audio 引擎 ====================
+    const NOTE_FREQS = {
+      'A3': 220.00, 'C4': 261.63, 'D4': 293.66, 'E4': 329.63, 'F4': 349.23, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+      'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46, 'G5': 783.99, 'A5': 880.00, 'B5': 987.77,
+      'C6': 1046.50, 'D6': 1174.66, 'E6': 1318.51, 'F6': 1396.91, 'G6': 1567.98, 'A6': 1760.00, 'B6': 1975.53
+    };
+
+    const audio = {
+      ctx: null,
+      timers: [],
+      ensure() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      pluck(noteName, velocity = 0.85) {
+        const freq = NOTE_FREQS[noteName];
+        if (!freq) return;
+        this.ensure();
+        const now = this.ctx.currentTime;
+
+        const osc = this.ctx.createOscillator();
+        const oscOver = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        const overGain = this.ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        oscOver.type = 'sine';
+        oscOver.frequency.setValueAtTime(freq * 2.756, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.24 * velocity, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0008, now + 1.55);
+
+        overGain.gain.setValueAtTime(0.0001, now);
+        overGain.gain.linearRampToValueAtTime(0.055 * velocity, now + 0.004);
+        overGain.gain.exponentialRampToValueAtTime(0.0002, now + 0.24);
+
+        osc.connect(gain);
+        oscOver.connect(overGain);
+        gain.connect(this.ctx.destination);
+        overGain.connect(this.ctx.destination);
+
+        osc.start(now);
+        oscOver.start(now);
+        osc.stop(now + 1.6);
+        oscOver.stop(now + 0.28);
+      },
+      stop() {
+        this.timers.forEach(t => clearTimeout(t));
+        this.timers = [];
+        const disc = document.getElementById('cylinderDisc');
+        if (disc) disc.classList.remove('spinning');
+        const btn = document.getElementById('playWeekBoxBtn');
+        if (btn) btn.textContent = '▶ 播放 28 拍乐章';
+        document.querySelectorAll('.beat-dot').forEach(dot => dot.classList.remove('lit'));
+      }
+    };
+
+    // ==================== 2. 第一章：音乐答案之书 ====================
+    const ORACLE_PROMPTS = [
+      '最近工作压力好大，卡壳写不出报告、怀疑自己怎么办？',
+      '喜欢一个人很久了，一直不敢跨出那一步怎么办？',
+      '深夜把车停在楼下地库，突然不想回家、想喘口气…',
+      '三十岁想换个赛道重新开始，会不会已经太晚了？',
+      '刚和重要的人吵了一架，心里委屈又不想先低头…'
+    ];
+
+    const ORACLE_CARDS = [
+      {
+        keywords: ['工作', '报告', '卡壳', '加班', '怀疑', '压力', '职场'],
+        song: '《消愁》- 毛不易',
+        tag: '华语金曲 · 走心叙事民谣',
+        duration: '03:43',
+        lyrics: [
+          '♪ “一杯敬朝阳，一杯敬月光…”',
+          '♪ “唤醒我的向往，温柔了寒窗…”',
+          '♪ “一杯敬故乡，一杯敬远方…”'
+        ],
+        paragraphs: [
+          '🍺 这首《消愁》，它妙就妙在没有强行灌你一碗“明天一定会更好”的鸡汤，而是先安静地坐在你副驾驶上，替你把心里的委屈与疲惫一杯杯敬完。',
+          '木吉他缓慢的扫弦像深夜空旷的高架桥，毛不易克制又低沉的声线在告诉你：成年人的崩溃与卡壳不需要立刻被治愈，允许自己偶尔写不出东西、允许自己暂时停在原地喘口气。',
+          '对应你的问题：你现在怀疑自己适不适合这份工作，只是因为大脑超负荷堵住了，不代表你失去了能力。今晚下班把车停好后，给自己十分钟什么都不想，明天太阳升起时灵感自然会回来。'
+        ]
+      },
+      {
+        keywords: ['喜欢', '暗恋', '表白', '爱情', '感情', '心动', '跨出'],
+        song: '《遇见》- 孙燕姿',
+        tag: '华语金曲 · 清澈钢琴叙事',
+        duration: '03:30',
+        lyrics: [
+          '♪ “我听见风来自地铁和人海…”',
+          '♪ “我排着队，拿着爱的号码牌…”',
+          '♪ “我往前飞，飞过一片时间海…”'
+        ],
+        paragraphs: [
+          '🎹 《遇见》最动人的地方，在于前奏那几声干净得像雨后空气一样的钢琴单音——没有轰轰烈烈的催促，却自带一种“既然遇到了，就顺着心意往前走一点”的笃定。',
+          '歌里唱“我听见风来自地铁和人海，我排着队拿着爱的号码牌”。它承认等待时的忐忑与小心翼翼，但也温柔地提醒你：所有的相遇本身就已经是一场小概率奇迹。',
+          '对应你的问题：不用一上来就逼自己给出一个非黑即白的结局，试着像这首歌的节奏一样，先自然地靠近半步，把想说的话轻轻递出去，剩下的交给时间。'
+        ]
+      },
+      {
+        keywords: ['深夜', '地库', '楼下', '不想回家', '累', '孤独', '喘口气'],
+        song: '《稻香》- 周杰伦',
+        tag: '华语金曲 · 温暖木吉他民谣',
+        duration: '03:43',
+        lyrics: [
+          '♪ “对这个世界如果你有太多的抱怨…”',
+          '♪ “跌倒了就不敢继续往前走…”',
+          '♪ “笑一个吧，功成名就不是目的…”'
+        ],
+        paragraphs: [
+          '🌾 当你深夜把车停在楼下不想熄火时，《稻香》前奏里的虫鸣与木吉他就像一束暖黄色的路灯，瞬间把你从紧绷的都市角色拉回那个无忧无虑的夏天。',
+          '周杰伦用最轻快的说唱节奏唱着“对这个世界如果你有太多的抱怨，跌倒了就不敢继续往前走”——它不是说教，而是像老朋友拍拍你的肩膀，提醒你别忘了自己原本就拥有的快乐底色。',
+          '对应你的问题：在车里坐满这首歌的 3 分 43 秒吧。听完最后一个音符，卸下白天所有的盔甲，推开车门安心回家。'
+        ]
+      },
+      {
+        keywords: ['三十岁', '赛道', '换工作', '太晚', '迷茫', '未来', '重新'],
+        song: '《平凡之路》- 朴树',
+        tag: '华语金曲 · 公路民谣摇滚',
+        duration: '05:01',
+        lyrics: [
+          '♪ “我曾经跨过山和大海，也穿过人山人海…”',
+          '♪ “我曾经拥有着的一切，转眼都飘散如烟…”',
+          '♪ “向前走，就这么走，就算你被给过什么…”'
+        ],
+        paragraphs: [
+          '🛣️ 还有什么比在方向盘前听一首《平凡之路》更应景的卦辞呢？前奏由远及近的引擎声与低沉鼓点，本身就是为每一次人生转弯准备的背景音。',
+          '“我曾经跨过山和大海，也穿过人山人海”——它把三十岁的焦虑摊开在广阔的公路上：你走过的每一步弯路、攒下的每一次经验，从来都不会白费。',
+          '对应你的问题：人生不是单行道，只要方向盘还在自己手里，什么时候踩下油门换条风景看，都是刚刚好的时候。'
+        ]
+      },
+      {
+        keywords: ['吵架', '委屈', '低头', '生气', '冷战', '原谅'],
+        song: '《好久不见》- 陈奕迅',
+        tag: '华语金曲 · 大提琴醇厚叙事',
+        duration: '04:10',
+        lyrics: [
+          '♪ “你会不会忽然的出现，在街角的咖啡店…”',
+          '♪ “我带着笑脸，挥手寒暄，和你坐着聊聊天…”',
+          '♪ “只是说一句，好久不见…”'
+        ],
+        paragraphs: [
+          '🎻 陈奕迅在这首歌里几乎没有用任何炫技的高音，只是像深夜面对面聊天一样，伴着大提琴低沉的弦音，把所有锋利的刺都磨平了。',
+          '很多时候我们不肯先低头，不是因为不爱，而是被当下的情绪卡住了喉咙。这首歌慢到让人心静下来的节拍，恰好能帮你把心里的火气慢慢降温。',
+          '对应你的问题：先别急着争辩谁对谁错，买一杯对方喜欢的饮品带回去，一句轻松的“我回来啦”，往往比一万句道理都管用。'
+        ]
+      },
+      {
+        keywords: ['默认', '发呆', '放松', '向日葵'],
+        song: '《Sunflower Feelings》- Kuzu Mellow',
+        tag: '治愈纯音乐 · 朦胧 Lo-Fi 节拍',
+        duration: '02:28',
+        lyrics: [
+          '♪ “（纯音乐氛围流淌中 · 放松肩颈，允许自己慢下来…）”',
+          '♪ “（微风拂过车窗，阴天不朝着太阳也是向日葵…）”'
+        ],
+        paragraphs: [
+          '🌻 这首《Sunflower Feelings》，妙就妙在表面温柔松弛，内里藏着“暂时提不起劲，但不必急着给自己下判决”的从容感。',
+          '向日葵本该追着光，但这首歌里的 sunflower feelings，允许向日葵在阴天的时候暂时垂下头休息——阴天不朝着太阳，不等于它不再是向日葵。',
+          '对应你的问题：它不是给你一个“是/否”的干脆答案，而是一句温柔的缓冲：允许今天没有成果，允许慢一点，答案会在你放松下来时自己浮现。'
+        ]
+      }
+    ];
+
+    let currentOracleIdx = 0;
+    let oraclePlaying = true;
+    let oracleProgress = 24;
+    let oracleLyricStep = 0;
+    let oracleTickerTimer = null;
+
+    function initChapter1() {
+      const chipsEl = document.getElementById('oracleChips');
+      chipsEl.innerHTML = '';
+      ORACLE_PROMPTS.forEach(p => {
+        const btn = document.createElement('button');
+        btn.className = 'prompt-chip';
+        btn.textContent = p.length > 16 ? p.slice(0, 16) + '…' : p;
+        btn.onclick = () => {
+          document.getElementById('oracleQuestionInput').value = p;
+          drawOracleCard(false);
+        };
+        chipsEl.appendChild(btn);
+      });
+
+      document.getElementById('drawOracleBtn').onclick = () => drawOracleCard(false);
+      document.getElementById('redrawOracleBtn').onclick = () => drawOracleCard(true);
+      document.getElementById('playOracleSongBtn').onclick = () => toggleOracleNativePlay();
+
+      renderOracleContent(ORACLE_CARDS[0], ORACLE_PROMPTS[0]);
+      startOracleNativePlayback(ORACLE_CARDS[0]);
+    }
+
+    function matchCardByQuestion(q, forceNext) {
+      if (forceNext) {
+        return (currentOracleIdx + 1) % ORACLE_CARDS.length;
+      }
+      let bestIdx = -1;
+      let bestScore = 0;
+      ORACLE_CARDS.forEach((card, idx) => {
+        let score = 0;
+        card.keywords.forEach(kw => {
+          if (q.includes(kw)) score += 2;
+        });
+        if (score > bestScore) {
+          bestScore = score;
+          bestIdx = idx;
+        }
+      });
+      if (bestIdx !== -1) return bestIdx;
+      let hash = 0;
+      for (let i = 0; i < q.length; i++) hash = (hash * 31 + q.charCodeAt(i)) % ORACLE_CARDS.length;
+      return hash;
+    }
+
+    function drawOracleCard(forceNext) {
+      const q = document.getElementById('oracleQuestionInput').value.trim() || ORACLE_PROMPTS[0];
+      const page = document.getElementById('oracleBookPage');
+      page.style.opacity = '0.35';
+
+      setTimeout(() => {
+        currentOracleIdx = matchCardByQuestion(q, forceNext);
+        const card = ORACLE_CARDS[currentOracleIdx];
+        renderOracleContent(card, q);
+        page.style.opacity = '1';
+        startOracleNativePlayback(card);
+      }, 180);
+    }
+
+    function renderOracleContent(card, questionText) {
+      document.getElementById('oracleContextTag').textContent = card.tag;
+      document.getElementById('oracleEchoQuestion').textContent = `默念你的问题：${questionText}`;
+      document.getElementById('oracleQuoteText').textContent = card.song;
+      document.getElementById('oracleTimeTotal').textContent = card.duration || '03:43';
+      const analysisEl = document.getElementById('oracleAnalysisText');
+      analysisEl.innerHTML = card.paragraphs.map(p => `<p>${p}</p>`).join('');
+    }
+
+    function startOracleNativePlayback(card) {
+      audio.stop();
+      if (oracleTickerTimer) clearInterval(oracleTickerTimer);
+      oraclePlaying = true;
+      oracleProgress = 18;
+      oracleLyricStep = 0;
+
+      const disc = document.getElementById('oracleVinylDisc');
+      const btn = document.getElementById('playOracleSongBtn');
+      const lyricEl = document.getElementById('oracleLiveLyricLine');
+      const barEl = document.getElementById('oracleProgressBar');
+
+      disc.classList.add('playing');
+      btn.textContent = '⏸ 暂停原曲';
+      lyricEl.textContent = card.lyrics[0];
+      barEl.style.width = `${oracleProgress}%`;
+
+      oracleTickerTimer = setInterval(() => {
+        if (!oraclePlaying) return;
+        oracleProgress = oracleProgress >= 96 ? 15 : oracleProgress + 2.5;
+        barEl.style.width = `${oracleProgress}%`;
+
+        const sec = Math.floor((oracleProgress / 100) * 223);
+        const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+        const ss = String(sec % 60).padStart(2, '0');
+        document.getElementById('oracleTimeCur').textContent = `${mm}:${ss}`;
+
+        if (Math.round(oracleProgress) % 10 === 0) {
+          oracleLyricStep = (oracleLyricStep + 1) % card.lyrics.length;
+          lyricEl.textContent = card.lyrics[oracleLyricStep];
+        }
+      }, 900);
+    }
+
+    function toggleOracleNativePlay() {
+      oraclePlaying = !oraclePlaying;
+      const disc = document.getElementById('oracleVinylDisc');
+      const btn = document.getElementById('playOracleSongBtn');
+      if (oraclePlaying) {
+        disc.classList.add('playing');
+        btn.textContent = '⏸ 暂停原曲';
+      } else {
+        disc.classList.remove('playing');
+        btn.textContent = '▶ 继续播放原曲';
+      }
+    }
+
+    // ==================== 3. 第二章：1-6高低12音 + 4大用车场景 + 第4拍过渡 ====================
+    // 12音阶线性表（低音区 1-6: C5 D5 E5 F5 G5 A5；高音区 1̇-6̇: C6 D6 E6 F6 G6 A6）
+    const TWELVE_NOTES = [
+      null,
+      { note: 'C5', label: '1' },
+      { note: 'D5', label: '2' },
+      { note: 'E5', label: '3' },
+      { note: 'F5', label: '4' },
+      { note: 'G5', label: '5' },
+      { note: 'A5', label: '6' },
+      { note: 'C6', label: '1̇' },
+      { note: 'D6', label: '2̇' },
+      { note: 'E6', label: '3̇' },
+      { note: 'F6', label: '4̇' },
+      { note: 'G6', label: '5̇' },
+      { note: 'A6', label: '6̇' }
+    ];
+
+    const CAR_SCENES = {
+      commute:  { badge: '1. 🚦 日常通勤', motifName: '徘徊动机 (N→N+1→N)' },
+      charging: { badge: '2. ⚡ 车辆充电', motifName: '呼吸涟漪 (N→N→N+1)' },
+      highway:  { badge: '3. 🛣️ 长途自驾', motifName: '开阔跨越 (N→N+2→N+4)' },
+      other:    { badge: '4. 🌙 其他场景', motifName: '温柔下行 (N→N-1→N-2)' },
+      rest:     { badge: '🍃 音乐空窗',    motifName: '泛音留白与过渡' }
+    };
+
+    function getStepObj(linearIdx) {
+      const clamped = Math.max(1, Math.min(12, Math.round(linearIdx)));
+      return {
+        note: TWELVE_NOTES[clamped].note,
+        label: TWELVE_NOTES[clamped].label,
+        linear: clamped
+      };
+    }
+
+    function getLinearAnchor(dayObj) {
+      const deg = Math.max(1, Math.min(6, dayObj.degree || 3));
+      return (dayObj.octave === 6 ? 6 : 0) + deg;
+    }
+
+    function computeLeadingBridge(todayDay, nextDay) {
+      if (todayDay.isRest) {
+        const nextLin = nextDay && !nextDay.isRest ? getLinearAnchor(nextDay) : 9;
+        const leadStep = getStepObj(nextLin > 1 ? nextLin - 1 : 2);
+        return {
+          beats: [
+            { note: 'G6', label: '5̇(泛)', isLead: false, isRest: false },
+            { note: null, label: '—', isLead: false, isRest: true },
+            { note: null, label: '—', isLead: false, isRest: true },
+            { note: leadStep.note, label: leadStep.label, isLead: true, isRest: false }
+          ]
+        };
+      }
+
+      const lin1 = getLinearAnchor(todayDay);
+      let lin2 = lin1, lin3 = lin1;
+
+      switch (todayDay.scene) {
+        case 'commute':  // 1- 日常通勤：N → N+1 → N
+          lin2 = Math.min(12, lin1 + 1);
+          lin3 = lin1;
+          break;
+        case 'charging': // 2- 车辆充电：N → N → N+1
+          lin2 = lin1;
+          lin3 = Math.min(12, lin1 + 1);
+          break;
+        case 'highway':  // 3- 长途自驾：N → N+2 → N+4（开阔上扬跨越）
+          lin2 = Math.min(12, lin1 + 2);
+          lin3 = Math.min(12, lin1 + 4);
+          break;
+        case 'other':    // 4- 其他：N → N-1 → N-2（温柔下行倾诉）
+        default:
+          lin2 = Math.max(1, lin1 - 1);
+          lin3 = Math.max(1, lin1 - 2);
+          break;
+      }
+
+      const s1 = getStepObj(lin1);
+      const s2 = getStepObj(lin2);
+      const s3 = getStepObj(lin3);
+
+      // 第 4 个音过渡每个小节：向明天第 1 拍靠拢的经过音
+      let lin4 = lin3;
+      if (nextDay && !nextDay.isRest) {
+        const nextLin = getLinearAnchor(nextDay);
+        if (nextLin > lin3 + 1) lin4 = Math.round((lin3 + nextLin) / 2);
+        else if (nextLin < lin3 - 1) lin4 = Math.round((lin3 + nextLin) / 2);
+        else if (nextLin > lin3) lin4 = nextLin - 1;
+        else if (nextLin < lin3) lin4 = nextLin + 1;
+        else lin4 = lin1 > 1 ? lin1 - 1 : lin1 + 1;
+      } else if (nextDay && nextDay.isRest) {
+        lin4 = 9; // 向高音泛音靠拢
+      } else {
+        lin4 = 7; // 周日圆满落回高音 Do(1̇)
+      }
+      const s4 = getStepObj(lin4);
+
+      return {
+        beats: [
+          { note: s1.note, label: s1.label, isLead: false, isRest: false },
+          { note: s2.note, label: s2.label, isLead: false, isRest: false },
+          { note: s3.note, label: s3.label, isLead: false, isRest: false },
+          { note: s4.note, label: s4.label, isLead: true, isRest: false }
+        ]
+      };
+    }
+
+    const WEEK_BASS_PAIRS = [
+      ['C4', 'G4'], ['G4', 'D5'], ['A4', 'E5'], ['F4', 'C5'],
+      ['C4', 'G4'], ['F4', 'C5'], ['C4', 'G4']
+    ];
+
+    const WEEK_PRESETS = [
+      {
+        name: '剧本A：陈奕迅&周杰伦 3.5h（含4大用车场景）',
+        themeClass: 'theme-amber',
+        persona: '🌅 本周音乐主题色：落日琥珀金 · 深夜单曲循环家',
+        bpm: 80,
+        title: '《车轮与晴空之间的七日圆舞》',
+        summary: '本周累计听歌 3.5 小时：歌曲经三方标签与知识库归入 1~6 起始音，白天高音区、夜间低音区共组成 12 音阶；第 2、3 拍精准映射「日常通勤 / 车辆充电 / 长途自驾 / 其他」四大用车场景，第 4 拍过渡音将七个小节丝滑串联。',
+        days: [
+          { day: '周一', song: '《晴天》- 周杰伦', source: '三方tag:流行/治愈', time: '18:30 白天尾巴', scene: 'commute', octave: 6, degree: 5, isRest: false, lyric: '周一 · 1-日常通勤：起始高音 5̇，徘徊动机 (5̇→6̇→5̇)，第4拍过渡' },
+          { day: '周二', song: '《稻香》- 周杰伦', source: '三方tag:民谣/轻快', time: '08:20 早高峰', scene: 'commute', octave: 6, degree: 4, isRest: false, lyric: '周二 · 1-日常通勤：起始高音 4̇，徘徊动机 (4̇→5̇→4̇)，第4拍过渡' },
+          { day: '周三', song: '《七里香》- 周杰伦', source: '三方tag:华语/抒情', time: '14:15 午间快充', scene: 'charging', octave: 6, degree: 3, isRest: false, lyric: '周三 · 2-车辆充电：起始高音 3̇，呼吸涟漪 (3̇→3̇→4̇)，第4拍向下过渡夜归' },
+          { day: '周四', song: '《富士山下》- 陈奕迅 (循环7次)', source: '三方tag:伤感/慢歌', time: '23:40 深夜地库', scene: 'other', octave: 5, degree: 3, isRest: false, lyric: '周四 · 4-其他场景：夜间低音 3，温柔下行 (3→2→1)，第4拍向上过渡' },
+          { day: '周五', song: '（未听歌 · 音乐空窗日）', source: '无听歌记录', time: '全天静谧', scene: 'rest', octave: 6, degree: 0, isRest: true, lyric: '周五 · 音乐空窗日：一声高音泛音留白，第4拍过门引子牵出周末自驾' },
+          { day: '周六', song: '《蓝莲花》- 许巍', source: '知识库校对:摇滚/高燃', time: '15:10 郊区高速', scene: 'highway', octave: 6, degree: 2, isRest: false, lyric: '周六 · 3-长途自驾：起始高音 2̇，开阔上扬跨越 (2̇→4̇→6̇)，驰骋感拉满' },
+          { day: '周日', song: '《New Boy》- 朴树', source: '三方tag:流行/阳光', time: '16:40 返程补能', scene: 'charging', octave: 6, degree: 5, isRest: false, lyric: '周日 · 2-车辆充电：呼吸涟漪 (5̇→5̇→6̇)，第4拍落回高音 1̇ 圆满收尾' }
+        ]
+      },
+      {
+        name: '剧本B：夜归通勤与周末远行周',
+        themeClass: 'theme-midnight',
+        persona: '🌌 本周音乐主题色：午夜静谧蓝 · 城市夜航者',
+        bpm: 74,
+        title: '《凌晨高架上的星光独白》',
+        summary: '工作日夜间听歌主导，整体铺陈在低音区（1–6）；触发「4-其他场景」下行倾诉与「2-车辆充电」呼吸涟漪，直到周六白天「3-长途自驾」才跨越跃入高音区（1̇–6̇）。',
+        days: [
+          { day: '周一', song: '《消愁》- 毛不易', source: '三方tag:民谣/深夜', time: '22:45 深夜地库', scene: 'other', octave: 5, degree: 3, isRest: false, lyric: '周一 · 4-其他场景：夜间低音 3，温柔下行 (3→2→1)' },
+          { day: '周二', song: '《好久不见》- 陈奕迅', source: '三方tag:怀旧/抒情', time: '23:15 晚归驻车', scene: 'other', octave: 5, degree: 4, isRest: false, lyric: '周二 · 4-其他场景：夜间低音 4，温柔下行 (4→3→2)' },
+          { day: '周三', song: '《后来》- 刘若英', source: '知识库校对:叙事/感怀', time: '22:30 夜间慢充', scene: 'charging', octave: 5, degree: 2, isRest: false, lyric: '周三 · 2-车辆充电：夜间低音 2，呼吸涟漪 (2→2→3)' },
+          { day: '周四', song: '《平凡之路》- 朴树', source: '三方tag:流行/公路', time: '21:50 晚高峰', scene: 'commute', octave: 5, degree: 5, isRest: false, lyric: '周四 · 1-日常通勤：夜间低音 5，上下徘徊 (5→6→5)' },
+          { day: '周五', song: '《夜空中最亮的星》- 逃跑计划', source: '三方tag:摇滚/励志', time: '23:20 夜间高架', scene: 'highway', octave: 5, degree: 2, isRest: false, lyric: '周五 · 3-长途自驾：夜间低音 2，开阔跨越 (2→4→6)' },
+          { day: '周六', song: '《想去海边》- 夏日入侵企画', source: '知识库校对:独立摇滚/阳光', time: '14:10 滨海自驾', scene: 'highway', octave: 6, degree: 2, isRest: false, lyric: '周六 · 3-长途自驾：白天高音 2̇，开阔跨越 (2̇→4̇→6̇)' },
+          { day: '周日', song: '《起风了》- 买辣椒也用券', source: '三方tag:流行/微风', time: '15:00 午后出行', scene: 'commute', octave: 6, degree: 4, isRest: false, lyric: '周日 · 1-日常通勤：白天高音 4̇，徘徊动机收尾' }
+        ]
+      }
+    ];
+
+    let activePresetIdx = 0;
+
+    function inferEmotionDegreeFromSong(songName) {
+      const s = songName || '';
+      if (/夜|雨|泪|散|失眠|孤独|遗憾|告别|消愁|富士山下|体面|十年|淘汰/.test(s)) {
+        return { degree: 1, source: '知识库校对:深夜/伤感', reason: '知识库分类 → 情绪低回 1 (Do)' };
+      }
+      if (/怀念|思念|好久不见|后来|安静|匆匆|山丘|孤勇/.test(s)) {
+        return { degree: 2, source: '知识库校对:叙事/怀旧', reason: '知识库分类 → 微凉思索 2 (Re)' };
+      }
+      if (/风|云|慢|温柔|晚安|七里香|遇见|小幸运|起风了/.test(s)) {
+        return { degree: 3, source: '三方tag:治愈/抒情', reason: '三方标签匹配 → 平和微风 3 (Mi)' };
+      }
+      if (/晴|夏|海|甜|告白|稻香|Mojito/.test(s)) {
+        return { degree: 4, source: '三方tag:流行/轻快', reason: '三方标签匹配 → 温暖律动 4 (Fa)' };
+      }
+      if (/New Boy|想去海边|阳光|快乐|派对/.test(s)) {
+        return { degree: 5, source: '三方tag:阳光/明快', reason: '三方标签匹配 → 明媚愉悦 5 (Sol)' };
+      }
+      if (/光|星|飞|奔跑|少年|蓝莲花|私奔|倔强|跳舞/.test(s)) {
+        return { degree: 6, source: '知识库校对:摇滚/高燃', reason: '知识库校对 → 阳光高燃 6 (La)' };
+      }
+      return { degree: 3, source: '知识库默认校对:流行', reason: '知识库兜底分类 → 中性平和 3 (Mi)' };
+    }
+
+    function initChapter2() {
+      const presetRow = document.getElementById('presetRow');
+      presetRow.innerHTML = '';
+      WEEK_PRESETS.forEach((p, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `preset-btn ${idx === activePresetIdx ? 'active' : ''}`;
+        btn.textContent = p.name;
+        btn.onclick = () => {
+          audio.stop();
+          activePresetIdx = idx;
+          document.querySelectorAll('#presetRow .preset-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+          renderChapter2();
+        };
+        presetRow.appendChild(btn);
+      });
+
+      document.getElementById('playWeekBoxBtn').onclick = () => playFullWeek28Beats();
+
+      document.getElementById('testMapBtn').onclick = () => {
+        const songVal = document.getElementById('testSongInput').value.trim() || '《夜曲》- 周杰伦';
+        const octVal = Number(document.getElementById('testTimeSelect').value);
+        const sceneVal = document.getElementById('testSceneSelect').value;
+        const inferred = inferEmotionDegreeFromSong(songVal);
+        const sceneLabel = CAR_SCENES[sceneVal].badge;
+
+        document.getElementById('testMapResult').innerHTML =
+          `分类结果：<strong>${inferred.reason}</strong> ｜ 音区：<strong>${octVal === 6 ? '高音区 (1̇-6̇)' : '低音区 (1-6)'}</strong> ｜ 场景：<strong>${sceneLabel}</strong>`;
+
+        const targetDay = WEEK_PRESETS[activePresetIdx].days[0];
+        targetDay.song = songVal;
+        targetDay.source = inferred.source;
+        targetDay.time = octVal === 6 ? '14:20 白天主导' : '23:15 夜间主导';
+        targetDay.scene = sceneVal;
+        targetDay.octave = octVal;
+        targetDay.degree = inferred.degree;
+        targetDay.isRest = false;
+        targetDay.lyric = `周一测试 · ${songVal}（${sceneLabel}）：${inferred.reason}`;
+
+        renderChapter2();
+        playSingleDayBar(0);
+      };
+
+      renderChapter2();
+    }
+
+    function renderChapter2() {
+      const preset = WEEK_PRESETS[activePresetIdx];
+      const box = document.getElementById('postcardThemeBox');
+      box.className = `musicbox-postcard ${preset.themeClass}`;
+      document.getElementById('cardPersonaTag').textContent = preset.persona;
+      document.getElementById('cardBpmTag').textContent = `${preset.bpm} BPM · 1-6高低12音 · 28拍`;
+      document.getElementById('cardMainTitle').textContent = preset.title;
+      document.getElementById('reportSummaryText').textContent = preset.summary;
+
+      const tbody = document.getElementById('rawTableBody');
+      const grid = document.getElementById('weekBarsGrid');
+      tbody.innerHTML = '';
+      grid.innerHTML = '';
+
+      preset.days.forEach((d, idx) => {
+        const nextD = preset.days[idx + 1] || null;
+        const bar = computeLeadingBridge(d, nextD);
+        d._computedBeats = bar.beats;
+
+        const sceneInfo = CAR_SCENES[d.scene] || CAR_SCENES.commute;
+
+        const tr = document.createElement('tr');
+        tr.id = `raw-row-${idx}`;
+        if (d.isRest) tr.className = 'rest-row';
+
+        const scoreHtml = bar.beats.map((b, bIdx) => {
+          if (bIdx === 3) {
+            return `<span class="lead-note-tag" title="第4拍过渡音：平滑衔接下一天小节">→${b.label}</span>`;
+          }
+          return `<span>${b.label}</span>`;
+        }).join('-');
+
+        tr.innerHTML = `
+          <td style="font-weight:700;">${d.day}</td>
+          <td>
+            <div style="font-weight:600;">${d.song}</div>
+            <div style="font-size:10.5px;color:var(--text-muted);">${d.time} · ${d.source}</div>
+          </td>
+          <td>
+            <span class="pill-scene">${sceneInfo.badge}</span>
+            <div style="font-size:10.5px;color:var(--text-sub);margin-top:2px;">${sceneInfo.motifName}</div>
+          </td>
+          <td class="bar-score-preview">${scoreHtml}</td>
+        `;
+        tr.onclick = () => playSingleDayBar(idx);
+        tr.style.cursor = 'pointer';
+        tbody.appendChild(tr);
+
+        const card = document.createElement('div');
+        card.className = 'day-bar-box';
+        card.id = `day-card-${idx}`;
+        card.innerHTML = `
+          <div class="day-bar-name">${d.day}</div>
+          <div class="beats-dots">
+            ${bar.beats.map((b, bIdx) => `<span class="beat-dot ${bIdx === 3 ? 'lead-dot' : ''}" id="dot-${idx}-${bIdx}"></span>`).join('')}
+          </div>
+          <div class="day-bar-code">${bar.beats.map(b => b.label).join(' ')}</div>
+        `;
+        card.onclick = () => playSingleDayBar(idx);
+        grid.appendChild(card);
+      });
+    }
+
+    function playSingleDayBar(dayIdx) {
+      audio.stop();
+      const preset = WEEK_PRESETS[activePresetIdx];
+      const d = preset.days[dayIdx];
+      const beatMs = Math.round((60 / preset.bpm) * 1000 * 0.78);
+
+      document.querySelectorAll('.day-bar-box').forEach((el, i) => el.classList.toggle('active', i === dayIdx));
+      document.querySelectorAll('#rawTableBody tr').forEach((el, i) => el.classList.toggle('active-row', i === dayIdx));
+      document.getElementById('liveStoryText').textContent = d.lyric;
+
+      d._computedBeats.forEach((b, bIdx) => {
+        const t = setTimeout(() => {
+          document.querySelectorAll('.beat-dot').forEach(dot => dot.classList.remove('lit'));
+          const dotEl = document.getElementById(`dot-${dayIdx}-${bIdx}`);
+          if (dotEl) dotEl.classList.add('lit');
+
+          if (bIdx === 0) audio.pluck(WEEK_BASS_PAIRS[dayIdx][0], 0.38);
+          if (bIdx === 2) audio.pluck(WEEK_BASS_PAIRS[dayIdx][1], 0.30);
+
+          if (b.note) audio.pluck(b.note, b.isLead ? 0.76 : 0.90);
+          document.getElementById('liveBeatBadge').textContent = b.isLead ? `第4拍过门 → ${b.label}` : `第${bIdx + 1}拍 · ${b.label}`;
+        }, bIdx * beatMs);
+        audio.timers.push(t);
+      });
+    }
+
+    function playFullWeek28Beats() {
+      const btn = document.getElementById('playWeekBoxBtn');
+      if (btn.textContent.includes('停止')) {
+        audio.stop();
+        return;
+      }
+      audio.stop();
+      btn.textContent = '⏹ 停止播放';
+      document.getElementById('cylinderDisc').classList.add('spinning');
+
+      const preset = WEEK_PRESETS[activePresetIdx];
+      const beatMs = Math.round((60 / preset.bpm) * 1000 * 0.78);
+      let cursor = 0;
+
+      preset.days.forEach((d, dayIdx) => {
+        d._computedBeats.forEach((b, bIdx) => {
+          const t = setTimeout(() => {
+            if (bIdx === 0) {
+              document.querySelectorAll('.day-bar-box').forEach((el, i) => el.classList.toggle('active', i === dayIdx));
+              document.querySelectorAll('#rawTableBody tr').forEach((el, i) => el.classList.toggle('active-row', i === dayIdx));
+              document.getElementById('liveStoryText').textContent = d.lyric;
+              audio.pluck(WEEK_BASS_PAIRS[dayIdx][0], 0.38);
+            }
+            if (bIdx === 2) {
+              audio.pluck(WEEK_BASS_PAIRS[dayIdx][1], 0.30);
+            }
+            document.querySelectorAll('.beat-dot').forEach(dot => dot.classList.remove('lit'));
+            const dotEl = document.getElementById(`dot-${dayIdx}-${bIdx}`);
+            if (dotEl) dotEl.classList.add('lit');
+
+            if (b.note) audio.pluck(b.note, b.isLead ? 0.76 : 0.90);
+            document.getElementById('liveBeatBadge').textContent = b.isLead
+              ? `${d.day} 第4拍过门 → ${b.label}`
+              : `${d.day} 第${bIdx + 1}拍 · ${b.label}`;
+          }, cursor);
+          audio.timers.push(t);
+          cursor += bIdx === 3 ? Math.round(beatMs * 1.25) : beatMs;
+        });
+      });
+
+      const endT = setTimeout(() => {
+        audio.stop();
+        document.getElementById('liveStoryText').textContent = '✨ 7 日五声音阶八音盒乐章演奏完毕，5 大座舱场景与第 4 拍过门引子已将整周记忆顺滑串联。';
+      }, cursor + 450);
+      audio.timers.push(endT);
+    }
+
+    // ==================== 4. 顶部双篇章切换 ====================
+    document.getElementById('tabChapter1').onclick = () => {
+      audio.stop();
+      document.getElementById('tabChapter1').classList.add('active');
+      document.getElementById('tabChapter2').classList.remove('active');
+      document.getElementById('chapter1View').classList.remove('hidden');
+      document.getElementById('chapter2View').classList.add('hidden');
+    };
+
+    document.getElementById('tabChapter2').onclick = () => {
+      audio.stop();
+      document.getElementById('tabChapter2').classList.add('active');
+      document.getElementById('tabChapter1').classList.remove('active');
+      document.getElementById('chapter2View').classList.remove('hidden');
+      document.getElementById('chapter1View').classList.add('hidden');
+    };
+
+    initChapter1();
+    initChapter2();
+  </script>
+</body>
+</html>
