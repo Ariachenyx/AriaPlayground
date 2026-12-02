@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>座舱娱乐场景 × 媒体类型二维矩阵全景图</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2f6 100%);
+      color: #1e293b;
+    }
+    .matrix-cell {
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .matrix-cell:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.08);
+    }
+    .pill-existing {
+      transition: all 0.15s ease;
+    }
+    .pill-existing:hover {
+      transform: scale(1.02);
+    }
+    .pill-suggested {
+      border: 1.5px dashed #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+    }
+    .pill-custom {
+      border: 1.5px solid #10b981;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .pill-launched {
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .hide-suggested .pill-suggested {
+      display: none;
+    }
+    .dimmed {
+      opacity: 0.28;
+      filter: grayscale(60%);
+    }
+    .draggable-pill {
+      cursor: grab;
+      user-select: none;
+    }
+    .draggable-pill:active {
+      cursor: grabbing;
+    }
+    .dragging-item {
+      opacity: 0.45;
+      transform: scale(0.96);
+    }
+    .drop-target-hover {
+      background-color: #eef2ff !important;
+      border-color: #6366f1 !important;
+      box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.35);
+    }
+    .pill-del-x {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      opacity: 0;
+      transform: scale(0.85);
+      transition: all 0.15s ease;
+      z-index: 10;
+      box-shadow: 0 2px 6px rgba(244, 63, 94, 0.35);
+    }
+    .draggable-pill:hover .pill-del-x {
+      opacity: 1;
+      transform: scale(1);
+    }
+    #createModal input,
+    #createModal select,
+    #createModal option,
+    #createModal textarea {
+      color: #0f172a !important;
+      background-color: #ffffff !important;
+    }
+    .editable-header {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .editable-header:hover {
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.35);
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+
+  <div class="max-w-7xl mx-auto">
+    <!-- 顶部标题与控制栏 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 md:p-6 mb-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold mb-2">
+            <span>MECE 16宫格全链路闭环</span>
+            <span>·</span>
+            <span>娱乐全过程（开始前→开始后→过程中→结束后）× 媒体形态</span>
+          </div>
+          <h1 class="text-xl md:text-2xl font-bold text-slate-900 tracking-tight">
+            座舱娱乐规划 · 二维全景地图
+          </h1>
+          <p class="text-sm text-slate-500 mt-1">
+            纵向遵循用户一次娱乐的完整体验链路（期待决策 → 破冰入戏 → 沉浸陪伴 → 记忆余韵），横向覆盖「听 / 看 / 唱 / 玩」四大介质。
+          </p>
+        </div>
+
+        <!-- 交互控制按钮组 -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="openCreateModalBtn" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+            <span>＋ 新建功能卡片</span>
+          </button>
+
+          <button id="toggleSuggestedBtn" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition flex items-center gap-1.5 cursor-pointer">
+            <span id="suggestedDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="suggestedBtnText">已显示补齐建议</span>
+          </button>
+
+          <div class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-medium">
+            <button data-filter="all" class="filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer">全部</button>
+            <button data-filter="existing" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">新规划</button>
+            <button data-filter="launched" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">已落地</button>
+            <button data-filter="suggested" class="filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">建议补齐</button>
+          </div>
+
+          <button id="exportConfigBtn" title="复制当前最新配置数据，发给助手即可永久保存" class="px-3 py-2 rounded-xl text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition cursor-pointer">
+            📋 复制配置
+          </button>
+
+          <button id="resetDataBtn" title="恢复初始默认数据" class="px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 hover:text-slate-800 hover:bg-slate-100 border border-slate-200 transition cursor-pointer">
+            ↺ 重置
+          </button>
+        </div>
+      </div>
+
+      <!-- 图例说明 -->
+      <div class="flex flex-wrap items-center gap-4 mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600">
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded border border-indigo-300 bg-indigo-100 inline-block"></span>
+          <span>本次新规划重点</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded border border-slate-300 bg-slate-100 inline-block"></span>
+          <span>已落地（体验已够不重复造轮子）</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded border border-dashed border-amber-500 bg-amber-50 inline-block"></span>
+          <span>查漏补缺建议</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <span class="w-3 h-3 rounded border border-emerald-500 bg-emerald-50 inline-block"></span>
+          <span>自定义新增功能</span>
+        </div>
+        <div class="ml-auto text-slate-500 font-medium hidden sm:inline">
+          🖱️ 按住卡片拖拽 ｜ 点击看详情 ｜ 双击编辑 ｜ 悬停点 × 删除
+        </div>
+      </div>
+
+      <!-- 高管汇报说服力抓手条 -->
+      <div class="mt-3.5 bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+        <div>
+          <span class="font-bold text-indigo-700">🎯 汇报核心逻辑（证明“想全了”）：</span>
+          <span>按<strong>【娱乐开始前 → 开始后 → 过程中 → 结束后】×【听/看/唱/玩】</strong>全链路扫描，基础供给标为<strong>「已落地」</strong>，新规划重点打穿全周期情绪体验并沉淀至<strong>数字化生活空间</strong>。<span class="text-indigo-600 font-medium ml-1">（💡 点击任意横纵表头框也可直接编辑名称与描述）</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 二维矩阵主体（桌面端标准网格，移动端可横向滑动） -->
+    <div id="matrixContainer" class="overflow-x-auto pb-4">
+      <div class="min-w-[920px] grid grid-cols-12 gap-3.5">
+        
+        <!-- 表头行 -->
+        <div class="col-span-3 bg-slate-800 text-white rounded-2xl p-4 flex flex-col justify-center">
+          <div class="text-xs text-slate-300 font-medium">纵向：娱乐体验全过程</div>
+          <div class="text-sm font-bold mt-0.5">横向：媒体交互形态 ➔</div>
+        </div>
+
+        <div class="col-span-9 grid grid-cols-4 gap-3.5" id="colHeadersContainer"></div>
+
+        <!-- 阶段 1：娱乐开始前（期待 & 决策） -->
+        <div id="rowHeader-before" class="col-span-3 editable-header bg-gradient-to-br from-sky-50 to-indigo-50/80 border border-sky-200/90 rounded-2xl p-4 flex flex-col justify-between relative group"></div>
+
+        <div class="col-span-9 grid grid-cols-4 gap-3.5" id="row-before"></div>
+
+        <!-- 阶段 2：娱乐开始后（破冰 & 入戏） -->
+        <div id="rowHeader-start" class="col-span-3 editable-header bg-gradient-to-br from-amber-50 to-orange-50/70 border border-amber-200/80 rounded-2xl p-4 flex flex-col justify-between relative group"></div>
+
+        <div class="col-span-9 grid grid-cols-4 gap-3.5" id="row-start"></div>
+
+        <!-- 阶段 3：娱乐过程中（沉浸 & 陪伴） -->
+        <div id="rowHeader-during" class="col-span-3 editable-header bg-gradient-to-br from-violet-50 to-purple-50/70 border border-violet-200/80 rounded-2xl p-4 flex flex-col justify-between relative group"></div>
+
+        <div class="col-span-9 grid grid-cols-4 gap-3.5" id="row-during"></div>
+
+        <!-- 阶段 4：娱乐结束后（高光 & 余韵） -->
+        <div id="rowHeader-after" class="col-span-3 editable-header bg-gradient-to-br from-rose-50 to-pink-50/70 border border-rose-200/80 rounded-2xl p-4 flex flex-col justify-between relative group"></div>
+
+        <div class="col-span-9 grid grid-cols-4 gap-3.5" id="row-after"></div>
+
+      </div>
+    </div>
+
+    <!-- 底部详情解析条 -->
+    <div id="detailBanner" class="mt-2 bg-slate-900 text-slate-100 rounded-2xl p-4 md:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+      <div class="flex items-start sm:items-center gap-3">
+        <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold shrink-0" id="detailBadge">全流程工作台</span>
+        <p class="text-xs md:text-sm text-slate-200" id="detailText">
+          已切换为「娱乐开始前 → 开始后 → 过程中 → 结束后」全体验链路视图，支持点击新建、拖拽跨格与双击编辑。
+        </p>
+      </div>
+      <div id="detailActions" class="flex items-center gap-2 shrink-0">
+        <span class="text-[11px] text-slate-400">数据自动保存在本地浏览器</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新建/编辑功能模态框 -->
+  <div id="createModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitleText" class="text-lg font-bold text-slate-900">＋ 新建娱乐功能卡片</h3>
+        <button id="closeModalBtn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <form id="createForm" class="space-y-4">
+        <input type="hidden" id="editingItemId" value="" />
+        <input type="hidden" id="editingOrigRow" value="" />
+        <input type="hidden" id="editingOrigCol" value="" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">功能名称 <span class="text-rose-500">*</span></label>
+          <input id="inputTitle" type="text" required placeholder="例如：一句话生成专属氛围卡片" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">所属体验阶段（可再拖拽）</label>
+            <select id="inputRow" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-indigo-500">
+              <option value="before">✨ 娱乐开始前（期待/决策）</option>
+              <option value="start">🔥 娱乐开始后（破冰/入戏）</option>
+              <option value="during">🎧 娱乐过程中（沉浸/互动）</option>
+              <option value="after">🎁 娱乐结束后（高光/余韵）</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">初始媒体类型</label>
+            <select id="inputCol" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-indigo-500">
+              <option value="listen">🎧 听（音频）</option>
+              <option value="watch">🎬 看（视频）</option>
+              <option value="sing">🎤 唱（K歌）</option>
+              <option value="play">🎮 玩（互动）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">卡片属性分类</label>
+            <select id="inputType" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 bg-white focus:outline-none focus:border-indigo-500">
+              <option value="existing">🟣 本次新规划重点</option>
+              <option value="launched">☑️ 已落地（体验已够）</option>
+              <option value="suggested">🟠 查漏补缺建议</option>
+              <option value="custom">🟢 自定义新增功能</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">适用人群 / 价值短标签</label>
+            <input id="inputTag" type="text" placeholder="如：全场景 / 单人 / 多人" value="全场景" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">阶段体验说明</label>
+          <textarea id="inputDesc" rows="2" placeholder="简述该功能在当前娱乐阶段下解决的痛点与体验价值..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2">
+          <button type="button" id="modalDeleteBtn" class="hidden px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 cursor-pointer">🗑 删除卡片</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="cancelModalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">取消</button>
+            <button type="submit" id="modalSubmitBtn" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm cursor-pointer">创建并放入矩阵</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 编辑维度表头模态框 -->
+  <div id="dimModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="dimModalTitle" class="text-lg font-bold text-slate-900">✏️ 编辑维度框内容</h3>
+        <button id="closeDimModalBtn" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center cursor-pointer">✕</button>
+      </div>
+
+      <form id="dimForm" class="space-y-4">
+        <input type="hidden" id="dimAxis" value="" />
+        <input type="hidden" id="dimKey" value="" />
+
+        <div id="dimBadgeFieldWrap">
+          <label class="block text-xs font-bold text-slate-700 mb-1">阶段徽标 / 图标</label>
+          <input id="dimBadgeInput" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">主标题 <span class="text-rose-500">*</span></label>
+          <input id="dimTitleInput" type="text" required class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">副标题 / 关键词</label>
+          <input id="dimSubInput" type="text" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <div id="dimDescFieldWrap">
+          <label class="block text-xs font-bold text-slate-700 mb-1">阶段核心目标描述</label>
+          <textarea id="dimDescInput" rows="3" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-slate-900 text-xs focus:outline-none focus:border-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="cancelDimModalBtn" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">取消</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm cursor-pointer">保存维度修改</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'geely_eva_entertainment_matrix_lifecycle_v2';
+    const DIM_STORAGE_KEY = 'geely_eva_entertainment_matrix_dims_v2';
+
+    const DEFAULT_DIMENSIONS = {
+      rows: {
+        before: {
+          badge: '✨ 阶段一 · 期待',
+          title: '娱乐开始前',
+          subtitle: '主动推荐 & 决策选片选歌',
+          desc: '解决“上车不知道听啥、驻车不知道看啥”，用智能推荐与趣味决策点燃期待感。',
+          badgeColor: 'text-sky-800 border-sky-200/70',
+          subColor: 'text-sky-700'
+        },
+        start: {
+          badge: '🔥 阶段二 · 破冰',
+          title: '娱乐开始后',
+          subtitle: '快速入戏 & 氛围破冰',
+          desc: '打破多人同乘冷场、安抚带娃烦躁、开启单人情绪共鸣，迅速进入娱乐状态。',
+          badgeColor: 'text-amber-800 border-amber-200/60',
+          subColor: 'text-amber-700'
+        },
+        during: {
+          badge: '🎧 阶段三 · 沉浸',
+          title: '娱乐过程中',
+          subtitle: '多模态陪伴 & 实时互动',
+          desc: 'EVA 化身有温度的娱乐搭子，在听歌、观影、K歌途中提供情感共鸣与双向陪伴。',
+          badgeColor: 'text-violet-800 border-violet-200/60',
+          subColor: 'text-violet-700'
+        },
+        after: {
+          badge: '🎁 阶段四 · 余韵',
+          title: '娱乐结束后',
+          subtitle: '高光留存 & 记忆延续',
+          desc: '不止于“关掉即结束”，将旋律、风景与观影余韵沉淀为可回味的情感资产。',
+          badgeColor: 'text-rose-800 border-rose-200/60',
+          subColor: 'text-rose-700'
+        }
+      },
+      cols: {
+        listen: { icon: '🎧', title: '听（音频）', subtitle: '音乐 · 电台 · 播客', iconBg: 'bg-blue-50 text-blue-600' },
+        watch:  { icon: '🎬', title: '看（视频）', subtitle: '观影 · 选片 · 视觉', iconBg: 'bg-purple-50 text-purple-600' },
+        sing:   { icon: '🎤', title: '唱（K歌）', subtitle: '陪唱 · 开放麦 · 合唱', iconBg: 'bg-rose-50 text-rose-600' },
+        play:   { icon: '🎮', title: '玩（互动）', subtitle: '彩蛋 · 声光 · 轻互动', iconBg: 'bg-emerald-50 text-emerald-600' }
+      }
+    };
+
+    function loadDimensions() {
+      try {
+        const saved = localStorage.getItem(DIM_STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_DIMENSIONS));
+    }
+
+    function saveDimensions() {
+      try {
+        localStorage.setItem(DIM_STORAGE_KEY, JSON.stringify(dimensionsData));
+      } catch (e) {}
+    }
+
+    const DEFAULT_MATRIX_DATA = {
+      before: {
+        listen: [
+          { id: 'b-l-1', title: '猜你想听', type: 'existing', tag: '全场景', desc: '结合驾乘者身份和历史偏好，上车无感推荐契合当下场景的歌单与播客。' }
+        ],
+        watch: [
+          { id: 'b-w-1', title: '新片提醒', type: 'existing', tag: '懂用户的期待', desc: '' },
+          { id: 'b-w-2', title: '扭蛋机选片', type: 'launched', tag: '全场景', desc: '' }
+        ],
+        sing: [],
+        play: []
+      },
+      start: {
+        listen: [
+          { id: 's-l-2', title: '音乐魔法书｜答案之书', type: 'existing', tag: '单人/多人', desc: '默念心事抽一首“音乐卦辞”，车机原生播放歌曲并给出温柔情绪解读。' },
+          { id: 's-l-1', title: '一起选歌', type: 'existing', tag: '多人 · 破冰', desc: '语音各自点播偏好，快速打破刚上车时的冷场尴尬。' }
+        ],
+        watch: [],
+        sing: [],
+        play: []
+      },
+      during: {
+        listen: [
+          { id: 'd-l-1', title: 'EVA 互动电台', type: 'existing', tag: '全场景', desc: '' }
+        ],
+        watch: [
+          { id: 'd-w-1', title: '边看边聊', type: 'launched', tag: '全场景', desc: '观影过程中随时呼唤 EVA 聊剧情彩蛋、查演员背景，像朋友坐在旁边一起看。' },
+          { id: 'd-w-2', title: '观影互动特效', type: 'existing', tag: '沉浸体验', desc: '高能情节触发全屏特效' }
+        ],
+        sing: [
+          { id: 'd-s-1', title: 'EVA 陪唱', type: 'existing', tag: '全场景', desc: '独唱不孤单，EVA 实时提供轮唱、掌声欢呼与趣味反馈' }
+        ],
+        play: [
+          { id: 'd-p-1', title: '节奏互动彩蛋', type: 'existing', tag: '全场景', desc: '音乐强节拍触发氛围灯律动与轻量指尖互动彩蛋' }
+        ]
+      },
+      after: {
+        listen: [
+          { id: 'a-l-2', title: '留声风景明信片', type: 'existing', tag: '情感留存', desc: '将行车途中转瞬即逝的窗外风光转化为“可听、可看、可带走”的独家纪念品' }
+        ],
+        watch: [
+          { id: 'a-w-1', title: '角色扮演', type: 'existing', tag: '情感留存', desc: '角色长效全舱陪伴' }
+        ],
+        sing: [],
+        play: []
+      }
+    };
+
+    function loadMatrixData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_MATRIX_DATA));
+    }
+
+    function saveMatrixData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(matrixData));
+      } catch (e) {}
+    }
+
+    let dimensionsData = loadDimensions();
+    let matrixData = loadMatrixData();
+    const COLS = ['listen', 'watch', 'sing', 'play'];
+    const ROWS = ['before', 'start', 'during', 'after'];
+
+    function getRowLabel(rowKey) {
+      const r = dimensionsData.rows[rowKey];
+      return r ? r.title : rowKey;
+    }
+
+    function getColLabel(colKey) {
+      const c = dimensionsData.cols[colKey];
+      return c ? c.title : colKey;
+    }
+
+    function renderDimensions() {
+      const colContainer = document.getElementById('colHeadersContainer');
+      colContainer.innerHTML = '';
+      COLS.forEach(colKey => {
+        const c = dimensionsData.cols[colKey];
+        const div = document.createElement('div');
+        div.className = 'editable-header bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-xs flex items-center justify-between gap-2 group';
+        div.title = '点击编辑此列维度名称与描述';
+        div.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-xl ${c.iconBg} flex items-center justify-center text-lg shrink-0">${c.icon}</div>
+            <div class="min-w-0">
+              <div class="font-bold text-slate-800 text-sm truncate">${c.title}</div>
+              <div class="text-[11px] text-slate-500 truncate">${c.subtitle}</div>
+            </div>
+          </div>
+          <span class="opacity-0 group-hover:opacity-100 text-[11px] text-indigo-500 font-semibold shrink-0 transition">✏️</span>
+        `;
+        div.onclick = () => openDimModal('col', colKey);
+        colContainer.appendChild(div);
+      });
+
+      ROWS.forEach(rowKey => {
+        const r = dimensionsData.rows[rowKey];
+        const rowHeaderEl = document.getElementById(`rowHeader-${rowKey}`);
+        if (!rowHeaderEl) return;
+        rowHeaderEl.title = '点击编辑此行阶段名称与描述';
+        rowHeaderEl.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold ${r.badgeColor} bg-white/85 px-2.5 py-1 rounded-lg border">
+                <span>${r.badge}</span>
+              </div>
+              <span class="opacity-0 group-hover:opacity-100 text-[11px] text-indigo-600 bg-white/90 px-2 py-0.5 rounded-md shadow-2xs font-semibold transition">✏️ 编辑</span>
+            </div>
+            <h2 class="text-base font-bold text-slate-900">${r.title}</h2>
+            <p class="text-xs font-semibold ${r.subColor} mt-0.5">${r.subtitle}</p>
+          </div>
+          <p class="text-[11.5px] text-slate-600 mt-3 leading-relaxed">${r.desc}</p>
+        `;
+        rowHeaderEl.onclick = () => openDimModal('row', rowKey);
+      });
+
+      // 同步更新新建/编辑弹窗中的行列下拉选项文字
+      const rowSelect = document.getElementById('inputRow');
+      if (rowSelect) {
+        Array.from(rowSelect.options).forEach(opt => {
+          const r = dimensionsData.rows[opt.value];
+          if (r) opt.textContent = `${r.title}（${r.subtitle}）`;
+        });
+      }
+      const colSelect = document.getElementById('inputCol');
+      if (colSelect) {
+        Array.from(colSelect.options).forEach(opt => {
+          const c = dimensionsData.cols[opt.value];
+          if (c) opt.textContent = `${c.icon} ${c.title}`;
+        });
+      }
+    }
+
+    let currentFilter = 'all';
+    let dragPayload = null;
+// ... existing code ... -->
+    function selectItemForDetail(item, rowKey, colKey) {
+      const badge = document.getElementById('detailBadge');
+      const text = document.getElementById('detailText');
+      const actions = document.getElementById('detailActions');
+
+      const isSuggested = item.type === 'suggested';
+      const isCustom = item.type === 'custom';
+      const isLaunched = item.type === 'launched';
+
+      badge.textContent = `${getRowLabel(rowKey)} × ${getColLabel(colKey)}`;
+      badge.className = isSuggested
+        ? 'px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/30 text-xs font-bold shrink-0'
+        : isCustom
+          ? 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold shrink-0'
+          : isLaunched
+            ? 'px-2.5 py-1 rounded-lg bg-slate-500/30 text-slate-300 border border-slate-400/30 text-xs font-bold shrink-0'
+            : 'px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 text-xs font-bold shrink-0';
+
+      text.innerHTML = `<strong class="text-white">${item.title}：</strong>${item.desc || '暂无详细说明，可直接拖拽移动至其他格子。'}`;
+
+      actions.innerHTML = '';
+      const editBtn = document.createElement('button');
+      editBtn.className = 'px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 border border-indigo-400/30 text-xs font-semibold cursor-pointer transition';
+      editBtn.textContent = '✏️ 编辑名称/详情';
+      editBtn.onclick = () => openEditModal(item, rowKey, colKey);
+      actions.appendChild(editBtn);
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 text-xs font-semibold cursor-pointer transition';
+      delBtn.textContent = '🗑 删除此卡片';
+      delBtn.onclick = () => {
+        matrixData[rowKey][colKey] = matrixData[rowKey][colKey].filter(x => x.id !== item.id);
+        saveMatrixData();
+        renderMatrix();
+        badge.textContent = '已删除';
+        text.textContent = `已从「${getRowLabel(rowKey)} × ${getColLabel(colKey)}」移除【${item.title}】。`;
+        actions.innerHTML = '';
+      };
+      actions.appendChild(delBtn);
+    }
+
+    function deleteItemDirectly(item, rowKey, colKey) {
+      matrixData[rowKey][colKey] = (matrixData[rowKey][colKey] || []).filter(x => x.id !== item.id);
+      saveMatrixData();
+      renderMatrix();
+      const badge = document.getElementById('detailBadge');
+      const text = document.getElementById('detailText');
+      const actions = document.getElementById('detailActions');
+      badge.textContent = '已删除';
+      badge.className = 'px-2.5 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/30 text-xs font-bold shrink-0';
+      text.textContent = `已从「${getRowLabel(rowKey)} × ${getColLabel(colKey)}」移除【${item.title}】（如需恢复可点右上角「↺ 重置」）。`;
+      actions.innerHTML = '';
+    }
+
+    function renderMatrix() {
+      renderDimensions();
+      updateCounters();
+      ROWS.forEach(rowKey => {
+        const rowContainer = document.getElementById(`row-${rowKey}`);
+        if (!rowContainer) return;
+        rowContainer.innerHTML = '';
+
+        COLS.forEach(colKey => {
+          const cell = document.createElement('div');
+          cell.className = 'matrix-cell bg-white rounded-2xl p-3 border border-slate-200/90 shadow-2xs flex flex-col gap-2 min-h-[124px]';
+          cell.dataset.row = rowKey;
+          cell.dataset.col = colKey;
+
+          // 支持拖拽悬停与放置
+          cell.ondragover = (e) => {
+            e.preventDefault();
+            cell.classList.add('drop-target-hover');
+          };
+          cell.ondragleave = () => {
+            cell.classList.remove('drop-target-hover');
+          };
+          cell.ondrop = (e) => {
+            e.preventDefault();
+            cell.classList.remove('drop-target-hover');
+            if (!dragPayload) return;
+            const { itemId, fromRow, fromCol } = dragPayload;
+            if (fromRow === rowKey && fromCol === colKey) return;
+
+            const sourceList = matrixData[fromRow][fromCol];
+            const idx = sourceList.findIndex(x => x.id === itemId);
+            if (idx > -1) {
+              const [movedItem] = sourceList.splice(idx, 1);
+              matrixData[rowKey][colKey].push(movedItem);
+              saveMatrixData();
+              renderMatrix();
+              selectItemForDetail(movedItem, rowKey, colKey);
+            }
+            dragPayload = null;
+          };
+
+          const items = (matrixData[rowKey] && matrixData[rowKey][colKey]) || [];
+          items.forEach(item => {
+            const pill = document.createElement('div');
+            const isSuggested = item.type === 'suggested';
+            const isCustom = item.type === 'custom';
+            const isLaunched = item.type === 'launched';
+
+            let pillStyle = 'bg-indigo-100/90 border border-indigo-200/90 text-indigo-900 shadow-2xs';
+            let tagStyle = 'bg-indigo-200/70 text-indigo-800';
+            if (isSuggested) {
+              pillStyle = 'pill-suggested';
+              tagStyle = 'bg-amber-200/70 text-amber-900';
+            } else if (isCustom) {
+              pillStyle = 'pill-custom';
+              tagStyle = 'bg-emerald-200/70 text-emerald-900';
+            } else if (isLaunched) {
+              pillStyle = 'pill-launched';
+              tagStyle = 'bg-slate-200/80 text-slate-600';
+            }
+
+            const dimmed = currentFilter !== 'all' && item.type !== currentFilter ? 'dimmed' : '';
+            pill.className = `pill-existing draggable-pill relative rounded-xl px-2.5 py-2 text-xs font-semibold flex items-start justify-between gap-1.5 ${pillStyle} ${dimmed}`;
+            pill.draggable = true;
+
+            pill.ondragstart = () => {
+              dragPayload = { itemId: item.id, fromRow: rowKey, fromCol: colKey };
+              pill.classList.add('dragging-item');
+            };
+            pill.ondragend = () => {
+              pill.classList.remove('dragging-item');
+            };
+
+            pill.onclick = (e) => {
+              e.stopPropagation();
+              selectItemForDetail(item, rowKey, colKey);
+            };
+            pill.ondblclick = (e) => {
+              e.stopPropagation();
+              openEditModal(item, rowKey, colKey);
+            };
+
+            const titleSpan = document.createElement('span');
+            titleSpan.className = 'leading-snug break-words flex-1';
+            titleSpan.textContent = item.title;
+
+            const rightTag = document.createElement('span');
+            rightTag.className = `text-[10px] px-1.5 py-0.5 rounded-md shrink-0 font-medium ${tagStyle}`;
+            rightTag.textContent = isLaunched ? '已落地' : (item.tag || '全场景');
+
+            const delX = document.createElement('button');
+            delX.type = 'button';
+            delX.className = 'pill-del-x w-4 h-4 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center cursor-pointer hover:bg-rose-600';
+            delX.title = '删除此卡片';
+            delX.textContent = '×';
+            delX.onclick = (e) => {
+              e.stopPropagation();
+              deleteItemDirectly(item, rowKey, colKey);
+            };
+
+            pill.appendChild(titleSpan);
+            pill.appendChild(rightTag);
+            pill.appendChild(delX);
+            cell.appendChild(pill);
+          });
+
+          rowContainer.appendChild(cell);
+        });
+      });
+    }
+
+    function updateCounters() {
+      // 预留统计刷新钩子
+    }
+
+    // 新建/编辑功能模态框逻辑
+    const createModal = document.getElementById('createModal');
+    const createForm = document.getElementById('createForm');
+
+    function openCreateModal() {
+      document.getElementById('modalTitleText').textContent = '＋ 新建娱乐功能卡片';
+      document.getElementById('modalSubmitBtn').textContent = '创建并放入矩阵';
+      document.getElementById('editingItemId').value = '';
+      document.getElementById('editingOrigRow').value = '';
+      document.getElementById('editingOrigCol').value = '';
+      document.getElementById('modalDeleteBtn').classList.add('hidden');
+      createForm.reset();
+      document.getElementById('inputType').value = 'existing';
+      document.getElementById('inputTag').value = '全场景';
+      createModal.classList.remove('hidden');
+      createModal.classList.add('flex');
+      document.getElementById('inputTitle').focus();
+    }
+
+    function openEditModal(item, rowKey, colKey) {
+      document.getElementById('modalTitleText').textContent = '✏️ 编辑娱乐功能卡片';
+      document.getElementById('modalSubmitBtn').textContent = '保存修改';
+      document.getElementById('editingItemId').value = item.id;
+      document.getElementById('editingOrigRow').value = rowKey;
+      document.getElementById('editingOrigCol').value = colKey;
+
+      document.getElementById('inputTitle').value = item.title;
+      document.getElementById('inputRow').value = rowKey;
+      document.getElementById('inputCol').value = colKey;
+      document.getElementById('inputType').value = item.type || 'existing';
+      document.getElementById('inputTag').value = item.tag || '全场景';
+      document.getElementById('inputDesc').value = item.desc || '';
+
+      const delBtn = document.getElementById('modalDeleteBtn');
+      delBtn.classList.remove('hidden');
+      delBtn.onclick = () => {
+        deleteItemDirectly(item, rowKey, colKey);
+        closeModal();
+      };
+
+      createModal.classList.remove('hidden');
+      createModal.classList.add('flex');
+      document.getElementById('inputTitle').focus();
+    }
+
+    function closeModal() {
+      createModal.classList.add('hidden');
+      createModal.classList.remove('flex');
+    }
+
+    document.getElementById('openCreateModalBtn').onclick = openCreateModal;
+    document.getElementById('closeModalBtn').onclick = closeModal;
+    document.getElementById('cancelModalBtn').onclick = closeModal;
+    createModal.onclick = (e) => {
+      if (e.target === createModal) closeModal();
+    };
+
+    createForm.onsubmit = (e) => {
+      e.preventDefault();
+      const editingId = document.getElementById('editingItemId').value;
+      const origRow = document.getElementById('editingOrigRow').value;
+      const origCol = document.getElementById('editingOrigCol').value;
+
+      const title = document.getElementById('inputTitle').value.trim();
+      const rowKey = document.getElementById('inputRow').value;
+      const colKey = document.getElementById('inputCol').value;
+      const type = document.getElementById('inputType').value;
+      const tag = document.getElementById('inputTag').value.trim() || '全场景';
+      const desc = document.getElementById('inputDesc').value.trim();
+
+      if (!title) return;
+
+      if (editingId) {
+        // 编辑已有卡片
+        const origList = (matrixData[origRow] && matrixData[origRow][origCol]) || [];
+        const idx = origList.findIndex(x => x.id === editingId);
+        let updatedItem = { id: editingId, title, type, tag, desc };
+        if (idx > -1) {
+          updatedItem = { ...origList[idx], title, type, tag, desc };
+          origList.splice(idx, 1);
+        }
+        matrixData[rowKey][colKey].push(updatedItem);
+        saveMatrixData();
+        renderMatrix();
+        selectItemForDetail(updatedItem, rowKey, colKey);
+      } else {
+        // 新建卡片
+        const newItem = {
+          id: 'custom-' + Date.now(),
+          title,
+          type,
+          tag,
+          desc: desc || `新增于「${getRowLabel(rowKey)} × ${getColLabel(colKey)}」的功能构想，支持随时拖拽调整位置。`
+        };
+
+        matrixData[rowKey][colKey].push(newItem);
+        saveMatrixData();
+        renderMatrix();
+        selectItemForDetail(newItem, rowKey, colKey);
+      }
+
+      createForm.reset();
+      document.getElementById('inputTag').value = '全场景';
+      closeModal();
+    };
+
+    // 编辑维度框（横纵表头）模态框逻辑
+    const dimModal = document.getElementById('dimModal');
+    const dimForm = document.getElementById('dimForm');
+
+    function openDimModal(axis, key) {
+      document.getElementById('dimAxis').value = axis;
+      document.getElementById('dimKey').value = key;
+      const badgeWrap = document.getElementById('dimBadgeFieldWrap');
+      const descWrap = document.getElementById('dimDescFieldWrap');
+
+      if (axis === 'row') {
+        const r = dimensionsData.rows[key];
+        document.getElementById('dimModalTitle').textContent = '✏️ 编辑纵向阶段维度';
+        badgeWrap.querySelector('label').textContent = '阶段徽标文字';
+        document.getElementById('dimBadgeInput').value = r.badge;
+        document.getElementById('dimTitleInput').value = r.title;
+        document.getElementById('dimSubInput').value = r.subtitle;
+        descWrap.classList.remove('hidden');
+        document.getElementById('dimDescInput').value = r.desc;
+      } else {
+        const c = dimensionsData.cols[key];
+        document.getElementById('dimModalTitle').textContent = '✏️ 编辑横向媒体类型维度';
+        badgeWrap.querySelector('label').textContent = '图标 Emoji';
+        document.getElementById('dimBadgeInput').value = c.icon;
+        document.getElementById('dimTitleInput').value = c.title;
+        document.getElementById('dimSubInput').value = c.subtitle;
+        descWrap.classList.add('hidden');
+      }
+
+      dimModal.classList.remove('hidden');
+      dimModal.classList.add('flex');
+      document.getElementById('dimTitleInput').focus();
+    }
+
+    function closeDimModal() {
+      dimModal.classList.add('hidden');
+      dimModal.classList.remove('flex');
+    }
+
+    document.getElementById('closeDimModalBtn').onclick = closeDimModal;
+    document.getElementById('cancelDimModalBtn').onclick = closeDimModal;
+    dimModal.onclick = (e) => {
+      if (e.target === dimModal) closeDimModal();
+    };
+
+    dimForm.onsubmit = (e) => {
+      e.preventDefault();
+      const axis = document.getElementById('dimAxis').value;
+      const key = document.getElementById('dimKey').value;
+      const badgeOrIcon = document.getElementById('dimBadgeInput').value.trim();
+      const title = document.getElementById('dimTitleInput').value.trim();
+      const subtitle = document.getElementById('dimSubInput').value.trim();
+      const desc = document.getElementById('dimDescInput').value.trim();
+
+      if (!title) return;
+
+      if (axis === 'row') {
+        dimensionsData.rows[key] = {
+          ...dimensionsData.rows[key],
+          badge: badgeOrIcon || dimensionsData.rows[key].badge,
+          title,
+          subtitle,
+          desc
+        };
+      } else {
+        dimensionsData.cols[key] = {
+          ...dimensionsData.cols[key],
+          icon: badgeOrIcon || dimensionsData.cols[key].icon,
+          title,
+          subtitle
+        };
+      }
+
+      saveDimensions();
+      renderMatrix();
+      closeDimModal();
+    };
+
+    // 一键复制当前配置 JSON（兼容 iFrame 剪贴板）
+    document.getElementById('exportConfigBtn').onclick = () => {
+      const payload = JSON.stringify({ dimensionsData, matrixData });
+      const textarea = document.createElement('textarea');
+      textarea.value = payload;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (e) {}
+      document.body.removeChild(textarea);
+
+      const badge = document.getElementById('detailBadge');
+      const text = document.getElementById('detailText');
+      const actions = document.getElementById('detailActions');
+      badge.textContent = '配置已复制';
+      badge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold shrink-0';
+      text.textContent = '✅ 已将你当前修改的最新二维矩阵数据复制到剪贴板！直接粘贴发给我，我就能帮你永久写入代码默认值。';
+      actions.innerHTML = '';
+    };
+
+    // 重置默认数据
+    document.getElementById('resetDataBtn').onclick = () => {
+      matrixData = JSON.parse(JSON.stringify(DEFAULT_MATRIX_DATA));
+      dimensionsData = JSON.parse(JSON.stringify(DEFAULT_DIMENSIONS));
+      saveMatrixData();
+      saveDimensions();
+      renderMatrix();
+      document.getElementById('detailBadge').textContent = '已重置';
+      document.getElementById('detailText').textContent = '已恢复为默认维度标题与全流程 16 宫格数据。';
+      document.getElementById('detailActions').innerHTML = '';
+    };
+
+    // 显隐补齐建议切换
+    let showSuggested = true;
+    const toggleBtn = document.getElementById('toggleSuggestedBtn');
+    toggleBtn.onclick = () => {
+      showSuggested = !showSuggested;
+      const container = document.getElementById('matrixContainer');
+      const btnText = document.getElementById('suggestedBtnText');
+      const dot = document.getElementById('suggestedDot');
+
+      if (showSuggested) {
+        container.classList.remove('hide-suggested');
+        btnText.textContent = '已显示补齐建议';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+      } else {
+        container.classList.add('hide-suggested');
+        btnText.textContent = '已隐藏补齐建议';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+      }
+    };
+
+    // 顶部筛选按钮切换
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.onclick = () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer';
+        });
+        btn.className = 'filter-btn px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-sm cursor-pointer';
+        renderMatrix();
+      };
+    });
+
+    renderMatrix();
+  </script>
+</body>
+</html>
